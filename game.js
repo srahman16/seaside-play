@@ -14,6 +14,7 @@ const heroes = [
   { name:"Saniha" }
 ];
 const keys = new Set(), touch = new Set(), pressed = new Set();
+const resetTouchControls = [];
 const down = key => keys.has(key) || touch.has(key);
 const controls = [
   {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",crouch:"ArrowDown",attack:["Space"]},
@@ -101,11 +102,16 @@ window.addEventListener("keydown",event=>{
   }
 });
 window.addEventListener("keyup",event=>keys.delete(event.code));
-function clearInput() {keys.clear();touch.clear();pressed.clear();}
+function clearInput() {
+  keys.clear();touch.clear();pressed.clear();
+  resetTouchControls.forEach(reset=>reset());
+}
 window.addEventListener("blur",()=>{clearInput();if(state==="play") togglePause();});
 document.querySelectorAll("[data-key]").forEach(button=>{
   const key=button.dataset.key,pointers=new Set();
+  resetTouchControls.push(()=>pointers.clear());
   button.onpointerdown=event=>{
+    if(state!=="play"||event.button!==0) return;
     event.preventDefault();arcadeAudio.wake();
     button.setPointerCapture(event.pointerId);pointers.add(event.pointerId);touch.add(key);
     pressed.add(key);
@@ -113,6 +119,39 @@ document.querySelectorAll("[data-key]").forEach(button=>{
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) button.addEventListener(type,event=>{
     pointers.delete(event.pointerId);if(!pointers.size) touch.delete(key);
   });
+});
+document.querySelectorAll("[data-joystick]").forEach(base=>{
+  const {left,right}=controls[Number(base.dataset.joystick)];
+  const thumb=base.querySelector(".joystick-thumb");
+  let pointer=null;
+  function reset() {
+    pointer=null;
+    touch.delete(left);touch.delete(right);
+    thumb.style.translate="";
+  }
+  function move(event) {
+    const bounds=base.getBoundingClientRect();
+    const range=(bounds.width-thumb.offsetWidth)/2-4;
+    const offset=clamp(event.clientX-bounds.left-bounds.width/2,-range,range);
+    thumb.style.translate=offset+"px 0";
+    touch.delete(left);touch.delete(right);
+    if(offset < -range*.25) touch.add(left);
+    if(offset > range*.25) touch.add(right);
+  }
+  base.addEventListener("pointerdown",event=>{
+    if(state!=="play"||pointer!==null||event.button!==0) return;
+    event.preventDefault();
+    base.setPointerCapture(event.pointerId);
+    pointer=event.pointerId;
+    move(event);
+  });
+  base.addEventListener("pointermove",event=>{
+    if(pointer===event.pointerId) move(event);
+  });
+  for(const type of ["pointerup","pointercancel","lostpointercapture"]) {
+    base.addEventListener(type,event=>{if(pointer===event.pointerId) reset();});
+  }
+  resetTouchControls.push(reset);
 });
 $("pause").onclick=togglePause;
 $("fullscreen").hidden=typeof document.querySelector("main").requestFullscreen!=="function";
@@ -353,6 +392,7 @@ function paintPlay() {
   if($("score").textContent!==points) $("score").textContent=points;
 }
 function startEnding() {
+  clearInput();
   arcadeAudio.pauseMusic();state="ending";endingTime=0;$("hud").hidden=true;$("touch").hidden=true;
   say("Soha: We made it, Saniha! Can you hear the waves?",150);
 }
