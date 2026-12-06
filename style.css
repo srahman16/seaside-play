@@ -1,6 +1,7 @@
 :root{color-scheme:dark;--ink:#fff3d3;--gold:#ffd279;--steel:#212841;--blue:#101624;--pink:#ffd0f3}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% -10%,#35405c 0%,#171c2e 51%,#0b0e18 100%);color:var(--ink);font:16px system-ui,sans-serif}
+#gameShell{width:100%;display:grid;place-items:center}
 main{width:min(1180px,96vw);padding:16px 0}
 header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header{margin-bottom:10px}
@@ -70,9 +71,9 @@ kbd{display:inline-block;padding:.14em .4em;border:1px solid #566781;border-bott
 .second-player .joystick-thumb{background:linear-gradient(#9272aa,#543d6b);border-color:#b893ca}
 .second-player .touch-attack{background:radial-gradient(circle at 35% 30%,#f8d4ff,#bc89d9);border-color:#e8a9f1}
 .portrait-tip{display:none;margin:5px 0 0;text-align:center;color:#c6d6ed;font-size:.84rem}
-main:fullscreen{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111622;width:100%;height:100%;padding:5px}
-main:fullscreen header,main:fullscreen footer,main:fullscreen .touch{width:min(100%,1180px)}
-main:fullscreen .machine{width:min(100%,1180px,calc((100dvh - 180px) * 16 / 9))}
+#gameShell:fullscreen{background:#111622}
+#gameShell:fullscreen main{width:min(100%,1180px);padding:5px}
+#gameShell:fullscreen .machine{width:min(100%,1180px,calc((100dvh - 180px) * 16 / 9))}
 @media (pointer:coarse),(max-width:700px){
   main{width:min(100%,1180px);padding:8px max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
   .touch{display:flex;flex-direction:column;gap:8px}
@@ -82,15 +83,26 @@ main:fullscreen .machine{width:min(100%,1180px,calc((100dvh - 180px) * 16 / 9))}
   body{display:block}
   .portrait-tip{display:block}
 }
-@media (pointer:coarse) and (orientation:landscape){
-  body{display:block}
-  main,main:fullscreen{position:relative;width:100%;min-height:100dvh;display:grid;align-content:start;justify-items:center;padding-top:2px}
-  header{width:100%;margin-bottom:3px}
-  .machine,main:fullscreen .machine{width:min(100%,1180px,calc((100dvh - 42px) * 16 / 9))}
-  .touch,main:fullscreen .touch{
-    position:absolute;width:auto;z-index:4;margin:0;gap:8px;pointer-events:none;
-    bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))
-  }
-  .joystick,.touch-attack{width:68px;height:68px;pointer-events:auto}
-  .joystick-thumb{width:28px;height:28px}
+.landscape-layout,#gameShell:fullscreen .landscape-layout{
+  --play-height:100dvh;
+  position:relative;width:100%;height:var(--play-height);display:grid;
+  align-content:start;justify-items:center;padding:2px 8px 0
 }
+.virtual-landscape,#gameShell:fullscreen .virtual-landscape{
+  --play-height:100vw;
+  position:fixed;top:0;left:0;width:100dvh;
+  transform:translateX(100vw) rotate(90deg);transform-origin:top left;
+  background:#111622;z-index:10
+}
+.rotated-play{overflow:hidden}
+.landscape-layout header{width:100%;margin-bottom:3px}
+.landscape-layout .machine,#gameShell:fullscreen .landscape-layout .machine{
+  width:min(100%,1180px,calc((var(--play-height) - 42px) * 16 / 9))
+}
+.landscape-layout .touch{
+  position:absolute;width:auto;z-index:4;margin:0;gap:8px;pointer-events:none;
+  bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))
+}
+.landscape-layout .joystick,.landscape-layout .touch-attack{width:68px;height:68px;pointer-events:auto}
+.landscape-layout .joystick-thumb{width:28px;height:28px}
+.virtual-landscape .portrait-tip{display:none}

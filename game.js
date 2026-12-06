@@ -16,8 +16,10 @@ const heroes = [
 const keys = new Set(), touch = new Set(), pressed = new Set();
 const resetTouchControls = [];
 const gameContainer = document.querySelector("main");
+const gameShell = $("gameShell");
 const mobilePointer = window.matchMedia("(pointer: coarse)");
 const portraitOrientation = window.matchMedia("(orientation: portrait)");
+let uprightView = false;
 const down = key => keys.has(key) || touch.has(key);
 const controls = [
   {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",crouch:"ArrowDown",attack:["Space"]},
@@ -59,6 +61,7 @@ const menu = $("panel").firstElementChild;
 function mainMenu() {
   arcadeAudio.pauseMusic();state="menu";stage=0;camera=0; $("panel").replaceChildren(menu);$("panel").hidden=false;
   $("hud").hidden=true;$("touch").hidden=true;$("caption").hidden=true;$("choose").hidden=true;
+  layoutMobile();
 }
 $("one").onclick=()=>{arcadeAudio.wake();$("choose").hidden=false;$("choose").firstElementChild.focus();};
 $("two").onclick=()=>start(2,0);
@@ -67,13 +70,14 @@ $("sound").onclick=()=>{arcadeAudio.wake();muted=!muted;arcadeAudio.mute(muted);
 function start(count,hero) {
   clearInput();
   arcadeAudio.wake();mode=count;selected=hero;score=0;stage=0;levelStartScore=0;
-  if(mobilePointer.matches&&typeof window.screen.orientation?.lock==="function") enterLandscape();
   loadLevel();arcadeAudio.playMusic();
+  if(mobilePointer.matches&&!uprightView&&typeof window.screen.orientation?.lock==="function") enterLandscape();
 }
 function loadLevel() {
   state="play";document.activeElement?.blur();camera=0;transition=0;tick=0;
   cameraZoom=1.24;
   $("panel").hidden=true;$("hud").hidden=false;$("touch").hidden=false;$("touchTwo").hidden=mode!==2;
+  layoutMobile();
   players=(mode===2?[0,1]:[selected]).map((id,i)=>({id,x:118+i*55,y:ground,w:35,h:70,vy:0,dir:1,life:5,ammo:0,inv:0,cd:0,held:false,run:0,pace:0,flash:0,aim:0,shield:0,airborne:false,crouching:false}));
   $("touchAttack").textContent=selected===1?"Bubbles":"Splash";
   $("stats").replaceChildren(...players.map(p=>{
@@ -138,9 +142,11 @@ document.querySelectorAll("[data-joystick]").forEach(base=>{
   }
   function move(event) {
     const bounds=base.getBoundingClientRect();
-    const range=(bounds.width-thumb.offsetWidth)/2-4;
-    const dx=event.clientX-bounds.left-bounds.width/2;
-    const dy=event.clientY-bounds.top-bounds.height/2;
+    const range=(base.offsetWidth-thumb.offsetWidth)/2-4;
+    const x=event.clientX-bounds.left-bounds.width/2;
+    const y=event.clientY-bounds.top-bounds.height/2;
+    const rotated=gameContainer.classList.contains("virtual-landscape");
+    const dx=rotated?y:x, dy=rotated?-x:y;
     const scale=Math.min(1,range/Math.max(1,Math.hypot(dx,dy)));
     thumb.style.transform="translate("+(dx*scale)+"px,"+(dy*scale)+"px)";
     const horizontal=Math.abs(dx)>Math.max(range*.36,Math.abs(dy)*.38);
@@ -168,20 +174,37 @@ document.querySelectorAll("[data-joystick]").forEach(base=>{
 $("pause").onclick=togglePause;
 async function enterLandscape() {
   try {
-    if(!document.fullscreenElement) await gameContainer.requestFullscreen?.();
+    if(!document.fullscreenElement) await gameShell.requestFullscreen?.();
     await window.screen.orientation?.lock?.("landscape");
   } catch {
-    // Browsers without rotation locking continue when the player turns the device.
+    // The rotated game view is already available when native rotation is denied.
   }
 }
-if(portraitOrientation.addEventListener) portraitOrientation.addEventListener("change",clearInput);
-else portraitOrientation.addListener(clearInput);
-$("fullscreen").hidden=typeof gameContainer.requestFullscreen!=="function";
+function layoutMobile() {
+  const portrait=portraitOrientation.matches, mobile=mobilePointer.matches;
+  const offerRotation=mobile&&portrait&&state!=="menu";
+  const rotated=offerRotation&&!uprightView;
+  gameContainer.classList.toggle("virtual-landscape",rotated);
+  document.body.classList.toggle("rotated-play",rotated);
+  gameContainer.classList.toggle("landscape-layout",mobile&&(!portrait||rotated));
+  $("rotateView").hidden=!offerRotation;
+  $("rotateView").textContent=rotated?"Upright view":"Landscape view";
+}
+function orientationChanged() {clearInput();layoutMobile();}
+if(portraitOrientation.addEventListener) portraitOrientation.addEventListener("change",orientationChanged);
+else portraitOrientation.addListener(orientationChanged);
+document.addEventListener("fullscreenchange",orientationChanged);
+$("rotateView").onclick=()=>{
+  uprightView=!uprightView;
+  orientationChanged();
+};
+$("fullscreen").hidden=typeof gameShell.requestFullscreen!=="function";
 $("fullscreen").onclick=()=>{
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-  else if(mobilePointer.matches) enterLandscape();
-  else gameContainer.requestFullscreen().catch(()=>{});
+  else if(mobilePointer.matches&&!uprightView) enterLandscape();
+  else gameShell.requestFullscreen().catch(()=>{});
 };
+layoutMobile();
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) {clearInput();if(state==="play") togglePause();}
 });

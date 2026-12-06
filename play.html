@@ -6,19 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';">
 <meta name="referrer" content="no-referrer">
 <title>Soha &amp; Saniha &middot; The Seaside Quest</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script defer src="audio.js"></script>
 <script defer src="art.js?v=4"></script>
 <script defer src="encounters.js?v=4"></script>
-<script defer src="game.js?v=5"></script>
+<script defer src="game.js?v=6"></script>
 </head>
 <body>
+<div id="gameShell">
 <main>
 <header>
   <div class="brand"><span class="logo" aria-hidden="true">&#9670;</span> SEASIDE ARCADE</div>
   <div class="toolbar">
     <button id="sound" aria-pressed="true">&#9835; Sound on</button>
     <button id="fullscreen" aria-label="Toggle full screen">Full screen</button>
+    <button id="rotateView" hidden>Upright view</button>
   </div>
 </header>
 <section class="machine" aria-label="The Seaside Quest game">
@@ -65,5 +67,6 @@
   <div><strong>P2</strong> <kbd>A</kbd> <kbd>D</kbd> Move <kbd>W</kbd> Jump <kbd>S</kbd> Crouch <kbd>T</kbd> or <kbd>Y</kbd> Bubbles</div>
 </footer>
 </main>
+</div>
 </body>
 </html>
