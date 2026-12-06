@@ -25,11 +25,12 @@ const controls = [
 ];
 const inputCodes = controls.flatMap(({left,right,jump,crouch,attack})=>[left,right,jump,crouch,...attack]);
 let state = "menu", stage = 0, mode = 1, selected = 0, players = [], enemies = [], gems = [], ledges = [];
-let shots = [], particles = [], hazards = [], boss, camera = 0, score = 0, tick = 0, captionTimer = 0;
+let shots = [], particles = [], hazards = [], boss, camera = 0, cameraZoom = 1.24, score = 0, tick = 0, captionTimer = 0;
 let friendSeen, royalSeen, transition = 0, endingTime = 0, muted = false;
 let levelStartScore = 0;
 const level = () => levels[stage];
 const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+const viewWidth = () => W/cameraZoom;
 const overlap = (a,b) => Math.abs(a.x-b.x)<(a.w+b.w)/2 && a.y>b.y-b.h && a.y-a.h<b.y;
 const sample = (x, seed=0) => { const n=Math.sin(x*127.1+seed*311.7)*43758.5453; return n-Math.floor(n); };
 const fill = (color,x,y,w,h) => { ctx.fillStyle=color;ctx.fillRect(x,y,w,h); };
@@ -72,6 +73,7 @@ function start(count,hero) {
 }
 function loadLevel() {
   state="play";document.activeElement?.blur();camera=0;transition=0;tick=0;
+  cameraZoom=1.24;
   $("panel").hidden=true;$("hud").hidden=false;$("touch").hidden=false;$("touchTwo").hidden=mode!==2;
   syncOrientation();
   players=(mode===2?[0,1]:[selected]).map((id,i)=>({id,x:118+i*55,y:ground,w:35,h:70,vy:0,dir:1,life:5,ammo:0,inv:0,cd:0,held:false,run:0,pace:0,flash:0,aim:0,shield:0,airborne:false,crouching:false}));
@@ -303,6 +305,22 @@ function updatePlayer(p,i) {
     }
   }
 }
+function trackCamera(front,back) {
+  const bossSpan=boss.x>front.x?boss.x-back.x:front.x-Math.min(back.x,boss.x);
+  const bossInReach=boss.active&&boss.hp&&Math.abs(boss.x-front.x)<500&&bossSpan<W-165;
+  const left=bossInReach?Math.min(back.x,boss.x):back.x;
+  const right=bossInReach?Math.max(front.x,boss.x):front.x;
+  // Pull back just enough to frame separated players or an approaching boss.
+  const zoom=Math.min(1.24,W/(right-left+165));
+  cameraZoom+=.13*(zoom-cameraZoom);
+  const width=viewWidth();
+  const end=finish+270-width;
+  const leftLimit=clamp(right+84-width,0,end);
+  const rightLimit=clamp(left-56,0,end);
+  const target=Math.min(front.x-width*.38,rightLimit);
+  const next=camera+.20*(target-camera);
+  camera=clamp(next,leftLimit,Math.max(leftLimit,rightLimit));
+}
 function playStep() {
   if(transition) {
     if(--transition===0) {
@@ -325,12 +343,12 @@ function playStep() {
   revivePartner(living);
   const front=living.reduce((a,b)=>a.x>b.x?a:b);
   const back=living.reduce((a,b)=>a.x<b.x?a:b);
-  camera=clamp(Math.min(front.x-380,back.x-53),0,finish+270-W);
   if(!friendSeen&&front.x>1390) {friendSeen=true;rewardFriends();}
   if(!royalSeen&&front.x>2360) {royalSeen=true;rewardRoyals();}
   for(const gift of royalGifts) gift.life--;
   royalGifts=royalGifts.filter(gift=>gift.life>0);
   updateBoss(front);
+  trackCamera(front,back);
   for (const e of enemies) {
     if(!e.alive) continue;
     const wave=Math.sin(tick*(e.kind==="rival"?.041:.026)+e.phase);
@@ -378,8 +396,11 @@ function helper(x,name,royal) {
   friendArt(name,x,y);
 }
 function paintPlay() {
-  landscape(level(),camera);
-  ctx.save();ctx.translate(-camera,0);
+  ctx.save();
+  ctx.translate(0,ground*(1-cameraZoom));
+  ctx.scale(cameraZoom,cameraZoom);
+  landscape(level(),camera,false,true);
+  ctx.translate(-camera,0);
   decorateTrail();
   for(const l of ledges) platformArt(l);
   for(const g of gems) if(!g.taken) pickup(g);
@@ -395,14 +416,14 @@ function paintPlay() {
   for(const p of players) {
     if(p.life) {
       if(p.shield) ellipse("#a9dfff55",p.x,p.y-47,31,51);
-      kid(p,{name:mode===2});
+      kid(p,{name:mode===2,shadow:true});
     } else {
       label(reviveClock?"Helping...":"Help "+heroes[p.id].name,p.x,p.y-20,"#ffd3ec",15);
       if(reviveClock) fill("#ffa9df",p.x-19,p.y-14,38*reviveClock/43,4);
     }
   }
   for(const gift of royalGifts) {
-    const px=clamp(gift.x-camera,58,W-58)+camera;
+    const px=clamp(gift.x-camera,58,viewWidth()-58)+camera;
     const py=gift.y-(225-gift.life)*.24;
     ctx.save();ctx.globalAlpha=Math.min(1,gift.life/32);
     portraitArt(gift.name,px,py,42);label(benevolence[gift.name].power,px,py-32,gift.color,15);

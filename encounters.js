@@ -55,7 +55,7 @@ function terrainStep(player) {
 }
 function decorateTrail() {
   for(const o of obstacles) {
-    if(o.x<camera-90||o.x>camera+W+90) continue;
+    if(o.x<camera-90||o.x>camera+viewWidth()+90) continue;
     const {x,type}=o,phase=propCycle(o);
     if(type==="log") {
       ellipse("#26181570",x,ground,30,6);round("#70452d",x-30,ground-23,61,24,8);

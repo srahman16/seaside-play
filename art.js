@@ -32,7 +32,7 @@ const foreground = [
   ["#83b0aa","#3b5b61","#203740","#567f7a"],
   ["#cf8062","#5e4c60","#302937","#885955"]
 ];
-function landscape(theme, offset, beach=false) {
+function landscape(theme, offset, beach=false, quiet=false) {
   fill(theme.sky,0,0,W,H);
   const image=visualAssets.worlds;
   if(ready(image)) {
@@ -53,7 +53,9 @@ function landscape(theme, offset, beach=false) {
     }
   }
   const veil=ctx.createLinearGradient(0,40,0,ground);
-  veil.addColorStop(0,"#11172c12");veil.addColorStop(.5,"#11172c00");veil.addColorStop(1,"#10202a4d");
+  veil.addColorStop(0,"#11172c12");
+  veil.addColorStop(.5,quiet?"#11172c3b":"#11172c00");
+  veil.addColorStop(1,quiet?"#10182c70":"#10202a4d");
   fill(veil,0,0,W,ground);
   if(stage===3) {
     for(let i=0;i<38;i++) {
@@ -129,6 +131,7 @@ function kid(p, options={}) {
   const flip=p.dir||1;
   ellipse("#090c186d",p.x,p.y+1,20*(options.scale||1),4*(options.scale||1));
   ctx.save();ctx.translate(p.x,p.y-bob);ctx.scale(flip*scale,scale);
+  if(options.shadow){ctx.shadowColor="#070d25e6";ctx.shadowBlur=8;ctx.shadowOffsetY=2;}
   ctx.drawImage(image,sx,sy,w,h,sx-anchor,-h,w,h);
   ctx.restore();
   if(options.name) label(heroes[p.id].name,p.x,p.y-h*scale-10,"#fff5da",16);
@@ -184,7 +187,7 @@ function bossArt() {
   if(boss.rest&&boss.rest%8>=4) ctx.globalAlpha=.68;
   imageCreature(type,x,y,type==="king"?153:129,type==="king"?151:132,false,type==="bee"?Math.sin(tick*.22)*2:0);
   ctx.restore();
-  const center=clamp(x-camera,105,W-105)+camera;
+  const center=clamp(x-camera,105,viewWidth()-105)+camera;
   const top=y-(type==="king"?166:145);
   round("#16152bef",center-91,top-26,182,33,6);
   label(level().boss+" "+boss.phase+"/"+boss.phases,center,top-10,"#fff5d9",14);
