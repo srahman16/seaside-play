@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';">
+<meta name="referrer" content="no-referrer">
+<title>Soha &amp; Saniha &middot; The Seaside Quest</title>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="audio.js"></script>
+<script defer src="art.js"></script>
+<script defer src="encounters.js"></script>
+<script defer src="game.js?v=3"></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">&#9670;</span> SEASIDE ARCADE</div>
+  <div class="toolbar">
+    <button id="sound" aria-pressed="true">&#9835; Sound on</button>
+    <button id="fullscreen" aria-label="Toggle full screen">Full screen</button>
+  </div>
+</header>
+<section class="machine" aria-label="The Seaside Quest game">
+  <canvas id="game" width="960" height="540" aria-label="Side-scrolling game world"></canvas>
+  <div id="hud" hidden>
+    <div id="level"></div>
+    <div id="stats"></div>
+    <div id="score"></div>
+    <button id="pause" aria-label="Pause">&#8545;</button>
+  </div>
+  <div id="caption" aria-live="polite" hidden></div>
+  <div id="panel">
+    <div class="intro title-screen">
+      <h1>Soha <i>&amp;</i> Saniha<span>The Seaside Quest</span></h1>
+      <div class="actions"><button id="one" class="primary">Play solo</button><button id="two">Two players</button></div>
+      <div id="choose" hidden>
+        <button data-hero="0"><span>Soha<small>Water blaster</small></span></button>
+        <button data-hero="1"><span>Saniha<small>Bubble wand</small></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="touch" id="touch" hidden>
+  <div class="touch-row" role="group" aria-label="Player 1 touch controls">
+    <div class="joystick" data-joystick="0" role="group" aria-label="Player 1 joystick: left and right to move, up to jump, down to crouch">
+      <span class="direction north" aria-hidden="true">&uarr;</span><span class="direction south" aria-hidden="true">&darr;</span>
+      <span class="direction west" aria-hidden="true">&larr;</span><span class="direction east" aria-hidden="true">&rarr;</span>
+      <span class="joystick-thumb" aria-hidden="true"></span>
+    </div>
+    <button class="touch-attack" id="touchAttack" data-key="Space">Splash</button>
+  </div>
+  <div class="touch-row second-player" id="touchTwo" role="group" aria-label="Player 2 touch controls" hidden>
+    <div class="joystick" data-joystick="1" role="group" aria-label="Player 2 joystick: left and right to move, up to jump, down to crouch">
+      <span class="direction north" aria-hidden="true">&uarr;</span><span class="direction south" aria-hidden="true">&darr;</span>
+      <span class="direction west" aria-hidden="true">&larr;</span><span class="direction east" aria-hidden="true">&rarr;</span>
+      <span class="joystick-thumb" aria-hidden="true"></span>
+    </div>
+    <button class="touch-attack" data-key="KeyT">Bubbles</button>
+  </div>
+</div>
+<div class="rotate-notice" role="status">
+  <div class="intro"><h2>Turn your phone sideways</h2><p>Play continues in landscape.</p></div>
+</div>
+<footer>
+  <div><strong>SOLO / P1</strong> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> Move <kbd>&uarr;</kbd> Jump <kbd>&darr;</kbd> Crouch <kbd>Space</kbd> Attack</div>
+  <div><strong>P2</strong> <kbd>A</kbd> <kbd>D</kbd> Move <kbd>W</kbd> Jump <kbd>S</kbd> Crouch <kbd>T</kbd> or <kbd>Y</kbd> Bubbles</div>
+</footer>
+</main>
+</body>
+</html>
