@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';">
+<meta name="referrer" content="no-referrer">
+<title>Soha &amp; Saniha Â· The Seaside Quest</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="audio.js"></script>
+<script defer src="art.js"></script>
+<script defer src="encounters.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">â—†</span> SEASIDE ARCADE</div>
+  <div class="toolbar">
+    <button id="sound" aria-pressed="true">â™« Sound on</button>
+    <button id="fullscreen" aria-label="Toggle full screen">Full screen</button>
+  </div>
+</header>
+<section class="machine" aria-label="The Seaside Quest game">
+  <canvas id="game" width="960" height="540" aria-label="Side-scrolling game world"></canvas>
+  <div id="hud" hidden>
+    <div id="level"></div>
+    <div id="stats"></div>
+    <div id="score"></div>
+    <button id="pause" aria-label="Pause">â…¡</button>
+  </div>
+  <div id="caption" aria-live="polite" hidden></div>
+  <div id="panel">
+    <div class="intro title-screen">
+      <h1>Soha <i>&amp;</i> Saniha<span>The Seaside Quest</span></h1>
+      <div class="actions"><button id="one" class="primary">Play solo</button><button id="two">Two players</button></div>
+      <div id="choose" hidden>
+        <button data-hero="0"><span>Soha<small>Water blaster</small></span></button>
+        <button data-hero="1"><span>Saniha<small>Bubble wand</small></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="touch" id="touch" hidden>
+  <div class="touch-row">
+    <div><button data-key="ArrowLeft" aria-label="Player 1 move left">â—€</button><button data-key="ArrowRight" aria-label="Player 1 move right">â–¶</button></div>
+    <div><button data-key="ArrowUp" aria-label="Player 1 jump">Jump</button><button data-key="ArrowDown" aria-label="Player 1 crouch">Crouch</button><button id="touchAttack" data-key="Space">Splash</button></div>
+  </div>
+  <div class="touch-row second-player" id="touchTwo" hidden>
+    <div><button data-key="KeyA" aria-label="Saniha move left">â—€</button><button data-key="KeyD" aria-label="Saniha move right">â–¶</button></div>
+    <div><button data-key="KeyW" aria-label="Saniha jump">Jump</button><button data-key="KeyS" aria-label="Saniha crouch">Crouch</button><button data-key="KeyT" aria-label="Saniha blow bubbles">Bubbles</button></div>
+  </div>
+</div>
+<footer>
+  <div><strong>SOLO / P1</strong> <kbd>â†</kbd> <kbd>â†’</kbd> Move <kbd>â†‘</kbd> Jump <kbd>â†“</kbd> Crouch <kbd>Space</kbd> Attack</div>
+  <div><strong>P2</strong> <kbd>A</kbd> <kbd>D</kbd> Move <kbd>W</kbd> Jump <kbd>S</kbd> Crouch <kbd>T</kbd> or <kbd>Y</kbd> Bubbles</div>
+</footer>
+</main>
+</body>
+</html>
