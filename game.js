@@ -15,6 +15,9 @@ const heroes = [
 ];
 const keys = new Set(), touch = new Set(), pressed = new Set();
 const resetTouchControls = [];
+const gameContainer = document.querySelector("main");
+const mobilePointer = window.matchMedia("(pointer: coarse)");
+const mobilePortrait = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
 const down = key => keys.has(key) || touch.has(key);
 const controls = [
   {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",crouch:"ArrowDown",attack:["Space"]},
@@ -55,6 +58,7 @@ const menu = $("panel").firstElementChild;
 function mainMenu() {
   arcadeAudio.pauseMusic();state="menu";stage=0;camera=0; $("panel").replaceChildren(menu);$("panel").hidden=false;
   $("hud").hidden=true;$("touch").hidden=true;$("caption").hidden=true;$("choose").hidden=true;
+  syncOrientation();
 }
 $("one").onclick=()=>{arcadeAudio.wake();$("choose").hidden=false;$("choose").firstElementChild.focus();};
 $("two").onclick=()=>start(2,0);
@@ -63,11 +67,13 @@ $("sound").onclick=()=>{arcadeAudio.wake();muted=!muted;arcadeAudio.mute(muted);
 function start(count,hero) {
   clearInput();
   arcadeAudio.wake();mode=count;selected=hero;score=0;stage=0;levelStartScore=0;
+  if(mobilePointer.matches) enterLandscape();
   loadLevel();arcadeAudio.playMusic();
 }
 function loadLevel() {
   state="play";document.activeElement?.blur();camera=0;transition=0;tick=0;
   $("panel").hidden=true;$("hud").hidden=false;$("touch").hidden=false;$("touchTwo").hidden=mode!==2;
+  syncOrientation();
   players=(mode===2?[0,1]:[selected]).map((id,i)=>({id,x:118+i*55,y:ground,w:35,h:70,vy:0,dir:1,life:5,ammo:0,inv:0,cd:0,held:false,run:0,pace:0,flash:0,aim:0,shield:0,airborne:false,crouching:false}));
   $("touchAttack").textContent=selected===1?"Bubbles":"Splash";
   $("stats").replaceChildren(...players.map(p=>{
@@ -121,22 +127,28 @@ document.querySelectorAll("[data-key]").forEach(button=>{
   });
 });
 document.querySelectorAll("[data-joystick]").forEach(base=>{
-  const {left,right}=controls[Number(base.dataset.joystick)];
+  const {left,right,jump,crouch}=controls[Number(base.dataset.joystick)];
+  const directions=[left,right,jump,crouch];
   const thumb=base.querySelector(".joystick-thumb");
   let pointer=null;
   function reset() {
     pointer=null;
-    touch.delete(left);touch.delete(right);
-    thumb.style.translate="";
+    directions.forEach(key=>touch.delete(key));
+    thumb.style.transform="";
   }
   function move(event) {
     const bounds=base.getBoundingClientRect();
     const range=(bounds.width-thumb.offsetWidth)/2-4;
-    const offset=clamp(event.clientX-bounds.left-bounds.width/2,-range,range);
-    thumb.style.translate=offset+"px 0";
-    touch.delete(left);touch.delete(right);
-    if(offset < -range*.25) touch.add(left);
-    if(offset > range*.25) touch.add(right);
+    const dx=event.clientX-bounds.left-bounds.width/2;
+    const dy=event.clientY-bounds.top-bounds.height/2;
+    const scale=Math.min(1,range/Math.max(1,Math.hypot(dx,dy)));
+    thumb.style.transform="translate("+(dx*scale)+"px,"+(dy*scale)+"px)";
+    const horizontal=Math.abs(dx)>Math.max(range*.36,Math.abs(dy)*.38);
+    const vertical=Math.abs(dy)>Math.max(range*.36,Math.abs(dx)*.38);
+    if(vertical&&dy<0&&!touch.has(jump)) pressed.add(jump);
+    directions.forEach(key=>touch.delete(key));
+    if(horizontal) touch.add(dx<0?left:right);
+    if(vertical) touch.add(dy<0?jump:crouch);
   }
   base.addEventListener("pointerdown",event=>{
     if(state!=="play"||pointer!==null||event.button!==0) return;
@@ -154,10 +166,25 @@ document.querySelectorAll("[data-joystick]").forEach(base=>{
   resetTouchControls.push(reset);
 });
 $("pause").onclick=togglePause;
-$("fullscreen").hidden=typeof document.querySelector("main").requestFullscreen!=="function";
+async function enterLandscape() {
+  try {
+    if(!document.fullscreenElement) await gameContainer.requestFullscreen?.();
+    await window.screen.orientation?.lock?.("landscape");
+  } catch {
+    // Browsers without rotation locking continue when the player turns the device.
+  }
+}
+function syncOrientation() {
+  gameContainer.classList.toggle("awaiting-landscape",mobilePortrait.matches&&!$("touch").hidden);
+}
+const onOrientationChange=()=>{clearInput();syncOrientation();};
+if(mobilePortrait.addEventListener) mobilePortrait.addEventListener("change",onOrientationChange);
+else mobilePortrait.addListener(onOrientationChange);
+$("fullscreen").hidden=typeof gameContainer.requestFullscreen!=="function";
 $("fullscreen").onclick=()=>{
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-  else document.querySelector("main").requestFullscreen().catch(()=>{});
+  else if(mobilePointer.matches) enterLandscape();
+  else gameContainer.requestFullscreen().catch(()=>{});
 };
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) {clearInput();if(state==="play") togglePause();}
@@ -394,6 +421,7 @@ function paintPlay() {
 function startEnding() {
   clearInput();
   arcadeAudio.pauseMusic();state="ending";endingTime=0;$("hud").hidden=true;$("touch").hidden=true;
+  syncOrientation();
   say("Soha: We made it, Saniha! Can you hear the waves?",150);
 }
 function paintEnding() {
@@ -428,6 +456,7 @@ function paintMenu() {
   kid({id:1,x:805,y:454,dir:-1,run:0},{scale:2.95,noGear:true});
 }
 function step() {
+  if(state==="play"&&mobilePortrait.matches) return;
   if(state==="play") playStep();
   if(state==="ending") endingStep();
   if(state==="play"||state==="ending") {
