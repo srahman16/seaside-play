@@ -17,7 +17,7 @@ const keys = new Set(), touch = new Set(), pressed = new Set();
 const resetTouchControls = [];
 const gameContainer = document.querySelector("main");
 const mobilePointer = window.matchMedia("(pointer: coarse)");
-const mobilePortrait = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
+const portraitOrientation = window.matchMedia("(orientation: portrait)");
 const down = key => keys.has(key) || touch.has(key);
 const controls = [
   {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",crouch:"ArrowDown",attack:["Space"]},
@@ -59,7 +59,6 @@ const menu = $("panel").firstElementChild;
 function mainMenu() {
   arcadeAudio.pauseMusic();state="menu";stage=0;camera=0; $("panel").replaceChildren(menu);$("panel").hidden=false;
   $("hud").hidden=true;$("touch").hidden=true;$("caption").hidden=true;$("choose").hidden=true;
-  syncOrientation();
 }
 $("one").onclick=()=>{arcadeAudio.wake();$("choose").hidden=false;$("choose").firstElementChild.focus();};
 $("two").onclick=()=>start(2,0);
@@ -68,14 +67,13 @@ $("sound").onclick=()=>{arcadeAudio.wake();muted=!muted;arcadeAudio.mute(muted);
 function start(count,hero) {
   clearInput();
   arcadeAudio.wake();mode=count;selected=hero;score=0;stage=0;levelStartScore=0;
-  if(mobilePointer.matches) enterLandscape();
+  if(mobilePointer.matches&&typeof window.screen.orientation?.lock==="function") enterLandscape();
   loadLevel();arcadeAudio.playMusic();
 }
 function loadLevel() {
   state="play";document.activeElement?.blur();camera=0;transition=0;tick=0;
   cameraZoom=1.24;
   $("panel").hidden=true;$("hud").hidden=false;$("touch").hidden=false;$("touchTwo").hidden=mode!==2;
-  syncOrientation();
   players=(mode===2?[0,1]:[selected]).map((id,i)=>({id,x:118+i*55,y:ground,w:35,h:70,vy:0,dir:1,life:5,ammo:0,inv:0,cd:0,held:false,run:0,pace:0,flash:0,aim:0,shield:0,airborne:false,crouching:false}));
   $("touchAttack").textContent=selected===1?"Bubbles":"Splash";
   $("stats").replaceChildren(...players.map(p=>{
@@ -176,12 +174,8 @@ async function enterLandscape() {
     // Browsers without rotation locking continue when the player turns the device.
   }
 }
-function syncOrientation() {
-  gameContainer.classList.toggle("awaiting-landscape",mobilePortrait.matches&&!$("touch").hidden);
-}
-const onOrientationChange=()=>{clearInput();syncOrientation();};
-if(mobilePortrait.addEventListener) mobilePortrait.addEventListener("change",onOrientationChange);
-else mobilePortrait.addListener(onOrientationChange);
+if(portraitOrientation.addEventListener) portraitOrientation.addEventListener("change",clearInput);
+else portraitOrientation.addListener(clearInput);
 $("fullscreen").hidden=typeof gameContainer.requestFullscreen!=="function";
 $("fullscreen").onclick=()=>{
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
@@ -442,7 +436,6 @@ function paintPlay() {
 function startEnding() {
   clearInput();
   arcadeAudio.pauseMusic();state="ending";endingTime=0;$("hud").hidden=true;$("touch").hidden=true;
-  syncOrientation();
   say("Soha: We made it, Saniha! Can you hear the waves?",150);
 }
 function paintEnding() {
@@ -477,7 +470,6 @@ function paintMenu() {
   kid({id:1,x:805,y:454,dir:-1,run:0},{scale:2.95,noGear:true});
 }
 function step() {
-  if(state==="play"&&mobilePortrait.matches) return;
   if(state==="play") playStep();
   if(state==="ending") endingStep();
   if(state==="play"||state==="ending") {
